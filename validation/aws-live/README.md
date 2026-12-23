@@ -2,7 +2,7 @@
 
 This **separate** overlay installs under `validation/aws-live/` at the root of the existing companion repository. It leaves the successful local `validation/` scripts and the book's source files unchanged. It was assembled from the actual `eks/` and `helm/flask-app/` files in the public repository.
 
-**Operating rule:** One script per stage. Stop on any unexpected failure. Retain the cluster and logs for diagnosis. Never delete an unverified cluster to 'fix' a script failure. These scripts have undergone local syntax/fixture checks, **not a real AWS live test**.
+**Operating rule:** One script per stage. Stop on any unexpected failure. Retain the cluster and logs for diagnosis. Never delete an unverified cluster to 'fix' a script failure. The original live workflow has historical AWS evidence (see Known limits); later maintenance changes have undergone local syntax/fixture checks only. Run a fresh approved live validation before claiming the current revision has passed.
 
 ## Before any billable step
 
@@ -17,8 +17,11 @@ The AWS scripts enforce the book's existing baseline: AWS Region `eu-west-2`, cl
 From the repository root:
 
 ```bash
+# Select an existing authorised CLI profile (replace the placeholder).
 export AWS_PROFILE=YOUR_EXISTING_PROFILE   # omit if the default identity is correct
+# Set the intended AWS Region; keep it consistent with the cluster configuration.
 export AWS_REGION=eu-west-2
+# Check approved AWS identity, version and prerequisites without provisioning.
 bash validation/aws-live/00-preflight.sh
 ```
 
@@ -33,10 +36,15 @@ The sample repository's `eks/alb-ingress-class-params.yaml` does not specify `in
 After the above checks:
 
 ```bash
+# Set the independently verified 12-digit lab account ID (replace the example).
 export K8S_EXPECTED_AWS_ACCOUNT=123456789012  # REPLACE with real account, not example
+# Set your approved public IPv4/32; replace the example before creating resources.
 export K8S_ALLOWED_CIDR=203.0.113.4/32      # EXAMPLE ONLY: replace with YOUR real public IPv4/32
+# Record that you independently verified the AWS Budget alert and estimate.
 export K8S_AWS_BUDGET_CONFIRMED=YES
+# Explicitly approve the chargeable AWS creation stage only after cost checks.
 export K8S_AWS_CHARGE_APPROVAL=I_ACCEPT_EKS_CHARGES
+# Create approved chargeable lab ECR/EKS/ALB resources and verify deployment.
 bash validation/aws-live/10-create-deploy.sh
 ```
 
@@ -47,6 +55,7 @@ This step can create an internet-facing endpoint. Use only non-sensitive test da
 ## Stage 11: live operations evidence — READ ONLY
 
 ```bash
+# Collect read-only live evidence from the verified existing cluster.
 bash validation/aws-live/11-observe.sh
 ```
 
@@ -55,7 +64,9 @@ Verifies account and EKS API endpoint before reads. Checks ECR digest, EKS Auto 
 ## Stage 12: capstone recovery — MUTATES LAB ONLY
 
 ```bash
+# Explicitly approve controlled faults on the verified lab release.
 export K8S_AWS_FAULT_APPROVAL=I_ACCEPT_CONTROLLED_LAB_FAULTS
+# Upgrade the controlled lab release and run Pod recovery/rollback tests.
 bash validation/aws-live/12-capstone.sh
 ```
 
@@ -70,8 +81,11 @@ Upgrades the Helm release to `eks/values-capstone.yaml`, proves 3 available repl
 After collecting evidence, explicitly approve removal. This script accepts **only** the cluster recorded as created by Stage 10 for the same account:
 
 ```bash
+# Explicitly approve deletion of the named lab cluster only.
 export K8S_AWS_DELETE_APPROVAL=DELETE_flask-eks_eu-west-2
+# Opt in to deleting the owned lab ECR repository after inspection.
 export K8S_AWS_DELETE_ECR=YES
+# Remove only verified pack-owned AWS resources after approval and check cleanup.
 bash validation/aws-live/99-cleanup.sh
 ```
 
@@ -94,7 +108,9 @@ If Stage 10 creates an EKS cluster but fails before writing an isolated kubeconf
 If Stage 10 creates ECR and stops **before any EKS cluster exists**, verify `aws eks list-clusters --region eu-west-2` and then, if appropriate, run:
 
 ```bash
+# Approve the guarded ECR-only cleanup after verifying that no lab cluster exists.
 export K8S_AWS_DELETE_ECR_ONLY=DELETE_BOOK_ECR_ONLY
+# Remove only the approved owned ECR repo when no lab cluster exists.
 bash validation/aws-live/98-ecr-only-cleanup.sh
 ```
 
@@ -110,7 +126,9 @@ was permanently broken. Use the new resume-only check:
 
 ```bash
 # Same terminal or re-export the verified 12-digit AWS account ID:
+# Set the independently verified 12-digit lab account ID (replace the example).
 export K8S_EXPECTED_AWS_ACCOUNT=YOUR_APPROVED_ACCOUNT_ID
+# Read-only resume of the existing cluster; do not recreate anything.
 bash validation/aws-live/10-resume-existing.sh
 ```
 

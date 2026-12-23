@@ -11,4 +11,4 @@ The files here are **examples**, not a deployment script:
 
 Replace the `REPLACE_WITH_ECR_REGISTRY` image repository in the values file with your own verified ECR registry address. Do not push credentials or kubeconfig files to GitHub. Creating an Ingress may create a chargeable AWS ALB.
 
-**Execution boundary:** Use an authorised, non-production AWS account; verify `aws sts get-caller-identity` and `kubectl config current-context` before deploying or deleting. No automated script in this repository creates an EKS cluster.
+**Execution boundary:** Use an authorised, non-production AWS account; verify `aws sts get-caller-identity` and `kubectl config current-context` before deploying or deleting. The standard local/read-only validation harness never creates an EKS cluster. The separate [AWS live-validation workflow](../validation/aws-live/README.md) can create and delete chargeable lab resources after explicit approval. The sample ALB params omit `inboundCIDRs`; restrict access as described in Chapter 10 or use the guarded workflow.

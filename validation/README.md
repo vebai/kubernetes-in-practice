@@ -9,8 +9,11 @@ Mac/Linux terminal with `bash`, `python3`, Docker Engine/Desktop running, `curl`
 For macOS with Homebrew, install missing CLI tools using official installation guidance; Docker Desktop must also be running. If PyYAML is missing:
 
 ```bash
+# Create an isolated Python environment for validation dependencies.
 python3 -m venv .validation-venv
+# Install PyYAML in the isolated environment.
 .validation-venv/bin/pip install PyYAML
+# Check tools, Docker capacity and local validation prerequisites before running the harness.
 PATH="$PWD/.validation-venv/bin:$PATH" bash validation/preflight.sh
 ```
 
@@ -21,10 +24,15 @@ The venv is optional when your current Python already has PyYAML installed. This
 From the cloned **repository root**:
 
 ```bash
+# Check tools, Docker capacity and local validation prerequisites before running the harness.
 bash validation/preflight.sh
+# Run the specified validation chapter(s); stop at the first unexpected failure.
 bash validation/run.sh 01
+# Run the specified validation chapter(s); stop at the first unexpected failure.
 bash validation/run.sh 02 03 04 05 06
+# Run the specified validation chapter(s); stop at the first unexpected failure.
 bash validation/run.sh 07
+# Run the specified validation chapter(s); stop at the first unexpected failure.
 bash validation/run.sh 08 09
 ```
 
@@ -69,6 +77,7 @@ The suite annotates created lab resources with `book.validation/owner=kubernetes
 For the *full* HPA scale-out experiment, after Chapter 06 succeeds, run:
 
 ```bash
+# Run the optional bounded CPU load and require observed HPA scale-out.
 K8S_HPA_LOAD=1 bash validation/run.sh 06
 ```
 
@@ -81,22 +90,28 @@ The EKS YAML references `flask-eks` in `eu-west-2` on Kubernetes `1.36`; always 
 Safe offline commands:
 
 ```bash
+# Run the specified validation chapter(s); stop at the first unexpected failure.
 bash validation/run.sh 10 11 12
 ```
 
 That proves only file/chart checks. Live checks require an already-created EKS cluster and a configured kubeconfig context **and will not create one**. First verify the exact AWS account and context yourself, then in your local terminal set:
 
 ```bash
+# Enable optional read-only checks against the verified existing AWS cluster.
 export K8S_AWS_READONLY=1
+# Set the independently verified 12-digit lab account ID (replace the example).
 export K8S_EXPECTED_AWS_ACCOUNT=YOUR_12_DIGIT_AWS_ACCOUNT_ID
+# Set the exact verified EKS context (replace the placeholder).
 export K8S_EKS_CONTEXT=YOUR_EXACT_EKS_CONTEXT
+# Set the intended AWS Region; keep it consistent with the cluster configuration.
 export AWS_REGION=eu-west-2
+# Run the specified validation chapter(s); stop at the first unexpected failure.
 bash validation/run.sh 10 11 12
 ```
 
 The script checks the AWS account ID and compares the configured kubeconfig API server to the actual EKS cluster endpoint before doing read-only Kubernetes requests. Add `K8S_EKS_TEST_URL` only after verifying your own ALB URL and intending to test it.
 
-A real Chapter 10–12 implementation test still requires deliberate ECR publishing, cost-approved EKS deployment, Helm installation, ALB health tests, rollback exercises and verified cloud cleanup. These are **not** automated or claimed passed in this pack.
+A real Chapter 10–12 implementation test still requires deliberate ECR publishing, cost-approved EKS deployment, Helm installation, ALB health tests, rollback exercises and verified cloud cleanup. These are **not** automated by this local/read-only pack. The separate [AWS live workflow](aws-live/README.md) contains opt-in chargeable stages; consult its evidence and limitations before running them.
 
 ## Safety and expected cleanup
 
@@ -124,8 +139,11 @@ The Minikube Docker driver uses memory and CPUs **allocated to Docker Desktop**,
 To confirm the Docker allocation from the repository root:
 
 ```bash
+# Report the Docker engine's allocated RAM in GiB.
 docker info --format '{{.MemTotal}}' | awk '{printf "Docker RAM: %.2f GiB\n", $1/1024/1024/1024}'
+# Report CPUs allocated to the Docker engine.
 docker info --format '{{.NCPU}} CPUs'
+# Display the installed tool version.
 minikube version
 ```
 
@@ -134,11 +152,17 @@ If Docker reports around 1985 MiB, open **Docker Desktop → Settings → Resour
 On a smaller Mac, **do not** set Docker Desktop to 8 GiB if that would starve the operating system. You can choose a smaller, explicit cluster when the Docker VM has enough headroom (labs may then run less reliably):
 
 ```bash
+# Adjust the dedicated local profile's RAM allocation in MiB.
 export K8S_LOCAL_MEMORY=4096
+# Set the dedicated local profile's virtual CPU count.
 export K8S_LOCAL_CPUS=2
+# Adjust the dedicated security profile's RAM allocation in MiB.
 export K8S_SECURITY_MEMORY=3072
+# Set the dedicated security profile's virtual CPU count.
 export K8S_SECURITY_CPUS=2
+# Check tools, Docker capacity and local validation prerequisites before running the harness.
 bash validation/preflight.sh
+# Run the specified validation chapter(s); stop at the first unexpected failure.
 bash validation/run.sh 02 03 04 05 06
 ```
 
@@ -172,6 +196,7 @@ script can also rebuild a missing v1.0.0 image. It does **not** modify any book 
 To resume an already-running Chapter 3 cluster:
 
 ```bash
+# Run the specified validation chapter(s); stop at the first unexpected failure.
 bash validation/run.sh 03
 ```
 
@@ -194,12 +219,14 @@ Chapter 4 now polls for up to 120 seconds (`K8S_ENDPOINT_DRAIN_TIMEOUT=120`, ove
 If a previous run left the Service selector altered, rerunning `bash validation/run.sh 04` first restores that selector. To inspect it without changing anything:
 
 ```bash
+# Inspect svc flask-app in the selected cluster/namespace.
 kubectl --context=book-k8s-validation -n default get svc flask-app -o yaml
 ```
 
 If automatic recovery fails, and **only after** confirming that this is the lab-owned Service in the `book-k8s-validation` context, restore it manually:
 
 ```bash
+# Restore the exact canonical lab Service selector.
 kubectl --context=book-k8s-validation -n default patch svc/flask-app \
   --type=json -p '[{"op":"replace","path":"/spec/selector","value":{"app.kubernetes.io/name":"flask-app"}}]'
 ```

@@ -10,7 +10,7 @@ This is the companion repository for the book *Kubernetes in Practice: Build, Op
 
 **Kindle eBook:** [Amazon UK](https://www.amazon.co.uk/dp/B0HPCTHJB4) · [Amazon US](https://www.amazon.com/dp/B0HPCTHJB4) · [Amazon India](https://www.amazon.in/dp/B0HPCTHJB4)
 
-**Quick navigation:** [Getting started](#getting-started) · [Chapter index](#choose-your-chapter) · [Lab structure](#how-the-exercises-fit-together) · [Validation](#validate-the-files) · [Cleanup](docs/CLEANUP.md)
+**Quick navigation:** [Getting started](#getting-started) · [Chapter index](#choose-your-chapter) · [Where commands run](#where-to-run-commands) · [Lab structure](#how-the-exercises-fit-together) · [Validation](#validate-the-files) · [Cleanup](docs/CLEANUP.md)
 
 ## From Docker image to Kubernetes and Amazon EKS
 
@@ -59,18 +59,26 @@ The AWS examples target **London (`eu-west-2`)**. Check supported EKS versions a
 **1. Clone the repository** in your terminal:
 
 ```bash
+# Clone the companion repository into a new local directory.
 git clone https://github.com/vebai/kubernetes-in-practice.git
+# Change working directory to kubernetes-in-practice.
 cd kubernetes-in-practice
 ```
 
 **2. Verify the Chapter 1 container** on your own computer, with Docker running:
 
 ```bash
+# Change working directory to flask-app.
 cd flask-app
+# Build the specified application image from the supplied build context and tag it.
 docker build -t flask-app:v1.0.0 .
+# Start the Flask container in the background, mapping a loopback-only host port to container port 5000.
 docker run --rm -d --name flask-app -p 127.0.0.1:5050:5000 flask-app:v1.0.0
+# Send an HTTP request to the local lab endpoint; fail on HTTP errors.
 curl --fail http://127.0.0.1:5050/healthz
+# Stop the lab container; --rm removes it automatically.
 docker stop flask-app
+# Change working directory to ...
 cd ..
 ```
 
@@ -81,12 +89,22 @@ The expected health response is `{"status":"alive"}`. If the initial request arr
 **4. Validate files without creating a cluster** using the offline checker:
 
 ```bash
+# Run repository offline checks without deploying or altering a service.
 bash tests/validate-files.sh
 ```
 
 See [validation](validation/README.md) for optional local runtime tests and the separate [AWS live-validation guide](validation/aws-live/README.md) before attempting EKS deployments.
 
 **New to Docker?** [*Docker in Practice* (UK paperback)](https://www.amazon.co.uk/dp/B0HPGQQ86V) covers images, Dockerfiles, Compose, and container debugging; its [companion examples](https://github.com/vebai/docker-in-practice) are freely available.
+
+## Where to run commands
+
+- **Local terminal:** Docker, Minikube, kubectl and Helm commands; AWS CLI and eksctl only for the optional cloud labs. Start from the repository root unless a chapter explicitly changes directory.
+- **Inside a Pod/container:** only the command following `kubectl exec ... --` or `docker exec`; do not install cluster tools inside the workload.
+- **Second local terminal:** HTTP checks while port-forwarding remains active in the first terminal. Stop the forward using Ctrl+C.
+- **Cluster context and namespace:** Chapters 2–6 and 8 use the original Minikube profile (`default` namespace); Chapter 7 uses isolated `security-lab` (`shop`); Chapter 9 uses the intended local profile (`flask`). Chapters 10–12 apply only to the approved EKS account, Region and context (`flask`). The validation harness uses different dedicated profiles.
+
+Run each command separately and verify its result before continuing. Before any mutation, confirm namespace, context and ownership. Stop on unexpected failures and collect evidence. Read the chapter's cleanup section before starting; some resources must remain for later chapters.
 
 ## Choose your chapter
 
@@ -116,7 +134,9 @@ See [validation](validation/README.md) for optional local runtime tests and the 
 Verify your target first:
 
 ```bash
+# Display the active Kubernetes context; stop if it is not the intended lab cluster.
 kubectl config current-context
+# Inspect nodes in the selected cluster/namespace.
 kubectl get nodes
 ```
 
@@ -129,6 +149,7 @@ The optional EKS labs require AWS CLI v2, `eksctl` and an appropriately authoris
 From the repository root, run the offline checks with Python 3 installed. Install PyYAML for YAML checks and Helm for chart checks.
 
 ```bash
+# Run repository offline checks without deploying or altering a service.
 bash tests/validate-files.sh
 ```
 

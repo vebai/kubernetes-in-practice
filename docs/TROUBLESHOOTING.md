@@ -3,19 +3,28 @@
 **First establish where commands are going:**
 
 ```bash
+# Display the active Kubernetes context; stop if it is not the intended lab cluster.
 kubectl config current-context
+# Inspect nodes in the selected cluster/namespace.
 kubectl get nodes
+# Inspect pods in the selected cluster/namespace.
 kubectl get pods -A
 ```
 
 **Then narrow the failing layer:**
 
 ```bash
+# Inspect deployment,service,pods in the selected cluster/namespace.
 kubectl get deployment,service,pods
+# Inspect detailed resource state, conditions and events for deployment flask-app.
 kubectl describe deployment flask-app
+# List recent Kubernetes events ordered by last timestamp.
 kubectl get events --sort-by=.lastTimestamp
+# Read recent application logs for the selected workload.
 kubectl logs deployment/flask-app --tail=60
+# Inspect EndpointSlices associated with the Flask Service to identify eligible backends.
 kubectl get endpointslices -l kubernetes.io/service-name=flask-app
+# Wait for the workload rollout to complete; inspect the failure if it times out.
 kubectl rollout status deployment/flask-app
 ```
 

@@ -18,9 +18,13 @@ The book's exercises sometimes create files in chapter-specific working director
 Run these **from the repository root** when using the companion files:
 
 ```bash
+# Run repository offline checks without deploying or altering a service.
 bash tests/validate-files.sh
+# Check tools, Docker capacity and local validation prerequisites before running the harness.
 bash validation/preflight.sh
+# Lint the chart with the selected values and overrides; no installation.
 helm lint helm/flask-app -f helm/values-development.yaml
+# Render the release manifests locally for review; no cluster change.
 helm template flask-app helm/flask-app -n flask -f eks/values-capstone.yaml \
   --set-string image.repository=EXAMPLE_ECR_REGISTRY/flask-app
 ```
